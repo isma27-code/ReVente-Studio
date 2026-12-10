@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReVente Studio | Achat & Revente Seconde Main</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Personnalisation douce des barres de défilement */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @keyframes popIn {
+            0% { transform: scale(0.95); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 antialiased">
+
+    <!-- ========================================================= -->
+    <!-- BARRE DE NAVIGATION SUPÉRIEURE                            -->
+    <!-- ========================================================= -->
+    <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            
+            <!-- Logo & Nom -->
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="resetFilters()">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
+                    <i class="fa-solid fa-bag-shopping text-lg"></i>
+                </div>
+                <div>
+                    <span class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white block leading-none">
+                        ReVente <span class="text-emerald-600 dark:text-emerald-400">Studio</span>
+                    </span>
+                    <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400 hidden sm:inline">
+                        Seconde main • Nogent-sur-Oise & France
+                    </span>
+                </div>
+            </div>
+
+            <!-- Barre de Recherche Instantanée (Desktop & Tablet) -->
+            <div class="order-3 md:order-2 w-full md:w-auto md:flex-1 md:max-w-md lg:max-w-lg">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="search-input" oninput="renderListings()" placeholder="Rechercher un article, une marque, Nogent-sur-Oise..." class="w-full pl-10 pr-9 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 text-sm outline-none transition-all">
+                    <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs">
+                        <i class="fa-solid fa-circle-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Actions Utilisateur : Porte-monnaie, Favoris, Messages, Vendre, Thème -->
+            <div class="order-2 md:order-3 flex items-center gap-1.5 sm:gap-2">
+                <!-- Porte-monnaie / Mon Espace -->
+                <button onclick="openAccountModal('wallet')" title="Mon Porte-monnaie & Espace" class="px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-wallet"></i>
+                    <span id="header-wallet-balance">145,00 €</span>
+                </button>
+
+                <!-- Favoris -->
+                <button onclick="toggleFavoritesFilter()" id="btn-favorites-filter" title="Mes Favoris" class="relative p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                    <i class="fa-regular fa-heart text-base" id="header-fav-icon"></i>
+                    <span id="header-fav-count" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+                </button>
+
+                <!-- Messages / Négociations -->
+                <button onclick="openMessagesModal()" title="Messagerie & Offres" class="relative p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                    <i class="fa-regular fa-comment-dots text-base"></i>
+                    <span id="header-msg-badge" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">1</span>
+                </button>
+
+                <!-- Mon Espace (Mes ventes & achats) -->
+                <button onclick="openAccountModal('listings')" title="Mes annonces & commandes" class="hidden sm:flex p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                    <i class="fa-regular fa-user text-base"></i>
+                </button>
+
+                <!-- Bouton Publier / Partager l'appli -->
+                <button onclick="openPublishModal()" title="Publier & Exporter l'application" class="px-2.5 sm:px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800/80 text-indigo-700 dark:text-indigo-300 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-rocket"></i>
+                    <span class="hidden lg:inline">Publier</span>
+                </button>
+
+                <!-- Bouton Mode Clair / Sombre -->
+                <button onclick="toggleDarkMode()" title="Changer de thème" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                    <i id="theme-icon" class="fa-solid fa-moon text-base"></i>
+                </button>
+
+                <!-- Bouton Principal : + Vendre un article -->
+                <button onclick="openSellModal()" class="px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/20 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-plus"></i>
+                    <span class="hidden sm:inline">Vendre un article</span>
+                    <span class="sm:hidden">Vendre</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- BANNIÈRE HERO COMPACTE & LOCALISÉE                        -->
+    <!-- ========================================================= -->
+    <section class="bg-gradient-to-r from-emerald-900 via-teal-800 to-slate-900 text-white border-b border-emerald-800/40">
+        <div class="max-w-7xl mx-auto px-4 py-6 sm:py-8 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="space-y-1.5 text-center md:text-left">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-emerald-200 text-xs font-medium backdrop-blur-sm">
+                    <i class="fa-solid fa-location-dot text-emerald-400"></i>
+                    <span>Autour de Nogent-sur-Oise, Creil, Chantilly & partout en France</span>
+                </div>
+                <h1 class="font-display font-extrabold text-xl sm:text-3xl tracking-tight">
+                    Donnez une seconde vie à vos objets, sans frais vendeur.
+                </h1>
+                <p class="text-xs sm:text-sm text-emerald-100/80 max-w-2xl">
+                    Achetez en toute sécurité avec la Protection Acheteur, négociez le prix en direct ou remettez vos articles en main propre près de chez vous.
+                </p>
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0">
+                <button onclick="openSellModal()" class="px-5 py-2.5 rounded-xl bg-white text-emerald-900 hover:bg-emerald-50 font-display font-bold text-sm shadow-lg transition flex items-center gap-2">
+                    <i class="fa-solid fa-camera text-emerald-600"></i>
+                    <span>Déposer une annonce</span>
+                </button>
+                <button onclick="openAccountModal('listings')" class="px-4 py-2.5 rounded-xl bg-emerald-700/60 hover:bg-emerald-700 border border-emerald-500/40 text-white font-semibold text-sm transition">
+                    Mon Espace
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- BARRE DE FILTRES & CATÉGORIES                             -->
+    <!-- ========================================================= -->
+    <section class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 py-3.5 space-y-3">
+            <!-- Catégories horizontales -->
+            <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                <!-- Généré dynamiquement par JS -->
+            </div>
+
+            <!-- Filtres secondaires : État, Livraison, Tri, Compteur -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100 dark:border-slate-800/80">
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Filtre État -->
+                    <select id="filter-condition" onchange="renderListings()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 border border-transparent focus:border-emerald-500 outline-none cursor-pointer">
+                        <option value="all">État : Tous</option>
+                        <option value="Neuf avec étiquette">Neuf avec étiquette</option>
+                        <option value="Très bon état">Très bon état</option>
+                        <option value="Bon état">Bon état</option>
+                        <option value="Satisfaisant">Satisfaisant</option>
+                    </select>
+
+                    <!-- Filtre Localisation / Livraison -->
+                    <select id="filter-delivery" onchange="renderListings()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 border border-transparent focus:border-emerald-500 outline-none cursor-pointer">
+                        <option value="all">Remise & Envoi : Tous</option>
+                        <option value="hand">Main propre (Nogent / Oise)</option>
+                        <option value="relay">Envoi Mondial Relay</option>
+                    </select>
+
+                    <!-- Afficher ou masquer vendus -->
+                    <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium cursor-pointer select-none">
+                        <input type="checkbox" id="filter-hide-sold" onchange="renderListings()" class="rounded accent-emerald-600">
+                        <span>Masquer les vendus</span>
+                    </label>
+                </div>
+
+                <div class="flex items-center gap-3 ml-auto">
+                    <span id="results-count" class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                        8 articles disponibles
+                    </span>
+                    <select id="sort-select" onchange="renderListings()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 border border-transparent focus:border-emerald-500 outline-none cursor-pointer">
+                        <option value="recent">Tri : Plus récents</option>
+                        <option value="price-asc">Prix : Croissant</option>
+                        <option value="price-desc">Prix : Décroissant</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- GRILLE PRINCIPALE DES ANNONCES                            -->
+    <!-- ========================================================= -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 sm:py-8">
+        <!-- Indicateur filtre Favoris actif -->
+        <div id="favorites-banner" class="hidden mb-5 p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-center justify-between">
+            <div class="flex items-center gap-2 text-rose-700 dark:text-rose-300 text-sm font-semibold">
+                <i class="fa-solid fa-heart text-rose-500"></i>
+                <span>Affichage de vos articles favoris uniquement</span>
+            </div>
+            <button onclick="toggleFavoritesFilter()" class="text-xs font-bold underline text-rose-700 dark:text-rose-300">
+                Voir tout le catalogue
+            </button>
+        </div>
+
+        <!-- Grille Responsive -->
+        <div id="listings-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            <!-- Cartes injectées dynamiquement -->
+        </div>
+
+        <!-- État vide -->
+        <div id="empty-state" class="hidden text-center py-16 px-4 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-lg mx-auto my-8 space-y-3">
+            <div class="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 mx-auto flex items-center justify-center text-2xl text-slate-400">
+                <i class="fa-solid fa-box-open"></i>
+            </div>
+            <h3 class="font-display font-bold text-lg">Aucun article ne correspond</h3>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                Essayez d'élargir vos critères de recherche ou déposez votre propre annonce en quelques secondes.
+            </p>
+            <button onclick="resetFilters()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">
+                Réinitialiser les filtres
+            </button>
+        </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- PIED DE PAGE                                              -->
+    <!-- ========================================================= -->
+    <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-6 text-xs text-slate-500 dark:text-slate-400">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <span class="font-display font-bold text-slate-800 dark:text-slate-200">ReVente Studio</span>
+                <span>• Plateforme d'achat-revente entre particuliers (Nogent-sur-Oise / Hauts-de-France)</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="openPublishModal()" class="hover:text-indigo-600 dark:hover:text-indigo-400 font-semibold underline">
+                    Publier / Exporter l'app
+                </button>
+                <button onclick="resetDemoData()" class="hover:text-emerald-600 dark:hover:text-emerald-400 underline">
+                    Réinitialiser les données de démo
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- TOAST NOTIFICATION                                        -->
+    <!-- ========================================================= -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 translate-y-24 opacity-0 pointer-events-none transition-all duration-300 px-4 py-3 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white border border-slate-700 shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-msg">Notification</span>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODALE 1 : DÉTAIL D'UNE ANNONCE, ACHAT & NÉGOCIATION      -->
+    <!-- ========================================================= -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto shadow-2xl animate-pop">
+            <!-- Header Modale -->
+            <div class="sticky top-0 z-10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <span id="detail-category-badge" class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Catégorie</span>
+                    <span>•</span>
+                    <span id="detail-date">Publié aujourd'hui</span>
+                </div>
+                <button onclick="closeDetailModal()" aria-label="Fermer" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-7 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+                <!-- Colonne Gauche : Visuel + Infos Vendeur -->
+                <div class="space-y-4">
+                    <div id="detail-visual-box" class="relative aspect-[4/3] rounded-2xl overflow-hidden flex items-center justify-center shadow-inner">
+                        <!-- Injecté par JS (Photo base64 ou illustration gradient + icône) -->
+                    </div>
+
+                    <!-- Carte Vendeur -->
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div id="detail-seller-avatar" class="w-11 h-11 rounded-full bg-emerald-600 text-white font-display font-bold flex items-center justify-center text-sm">
+                                AL
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <span id="detail-seller-name" class="font-bold text-sm">Alexandre L.</span>
+                                    <i class="fa-solid fa-circle-check text-sky-500 text-xs" title="Identité vérifiée"></i>
+                                </div>
+                                <div class="flex items-center gap-1 text-xs text-amber-500 font-semibold">
+                                    <i class="fa-solid fa-star"></i>
+                                    <span id="detail-seller-rating">4.9</span>
+                                    <span class="text-slate-400 font-normal" id="detail-seller-reviews">(34 avis)</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right text-xs text-slate-500 dark:text-slate-400">
+                            <i class="fa-solid fa-location-dot text-emerald-500 mr-1"></i>
+                            <span id="detail-location">Nogent-sur-Oise</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Colonne Droite : Prix, Protection acheteur, Livraison & Actions -->
+                <div class="flex flex-col justify-between space-y-5">
+                    <div class="space-y-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <h2 id="detail-title" class="font-display font-extrabold text-xl sm:text-2xl leading-snug">
+                                Titre de l'article
+                            </h2>
+                            <button id="detail-fav-btn" onclick="toggleFavoriteFromDetail()" class="shrink-0 w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center justify-center text-lg transition">
+                                <i class="fa-regular fa-heart"></i>
+                            </button>
+                        </div>
+
+                        <!-- Prix principal & Protection acheteur -->
+                        <div class="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/50 space-y-1">
+                            <div class="flex items-baseline gap-2">
+                                <span id="detail-price" class="font-display font-extrabold text-2xl sm:text-3xl text-emerald-700 dark:text-emerald-400">0,00 €</span>
+                                <span id="detail-accepted-offer-tag" class="hidden px-2 py-0.5 rounded-md bg-amber-500 text-white text-[10px] font-bold uppercase">Offre acceptée !</span>
+                            </div>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                                <i class="fa-solid fa-shield-halved text-emerald-600"></i>
+                                <span>Protection acheteur incluse : <strong id="detail-protection-fee">0,00 €</strong> (remboursement garanti)</span>
+                            </p>
+                        </div>
+
+                        <!-- Badges État & Marque -->
+                        <div class="flex flex-wrap gap-2 text-xs">
+                            <span class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">
+                                État : <span id="detail-condition" class="text-emerald-600 dark:text-emerald-400">Très bon état</span>
+                            </span>
+                            <span id="detail-brand-pill" class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">
+                                Marque : <span id="detail-brand">Apple</span>
+                            </span>
+                        </div>
+
+                        <!-- Description -->
+                        <div>
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Description</h4>
+                            <p id="detail-description" class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                                Description détaillée de l'article...
+                            </p>
+                        </div>
+
+                        <!-- Choix du mode de livraison -->
+                        <div id="detail-delivery-section" class="space-y-2 pt-2">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Mode de remise / livraison</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <label id="opt-hand-label" class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-emerald-500 transition">
+                                    <div class="flex items-center gap-2">
+                                        <input type="radio" name="delivery-choice" value="hand" onchange="updateDetailTotal()" class="accent-emerald-600">
+                                        <div>
+                                            <span class="text-xs font-bold block">Main propre</span>
+                                            <span class="text-[11px] text-slate-500" id="detail-hand-city">Nogent-sur-Oise</span>
+                                        </div>
+                                    </div>
+                                    <span class="text-xs font-extrabold text-emerald-600">0,00 €</span>
+                                </label>
+
+                                <label id="opt-relay-label" class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-emerald-500 transition">
+                                    <div class="flex items-center gap-2">
+                                        <input type="radio" name="delivery-choice" value="relay" onchange="updateDetailTotal()" class="accent-emerald-600">
+                                        <div>
+                                            <span class="text-xs font-bold block">Mondial Relay</span>
+                                            <span class="text-[11px] text-slate-500">Suivi 3-5 jours</span>
+                                        </div>
+                                    </div>
+                                    <span class="text-xs font-extrabold">3,90 €</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Zone d'actions (Acheter / Faire une offre / Formulaire offre) -->
+                    <div id="detail-actions-box" class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                        <!-- Récapitulatif total TTC -->
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-slate-500 dark:text-slate-400">Total à payer (porte-monnaie) :</span>
+                            <span id="detail-grand-total" class="font-display font-extrabold text-lg">0,00 €</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <button onclick="buyCurrentItem()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-display font-bold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-lock"></i>
+                                <span>Acheter maintenant</span>
+                            </button>
+                            <button onclick="toggleOfferBox()" class="w-full py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-display font-bold text-sm transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-handshake-angle text-emerald-600"></i>
+                                <span>Faire une offre</span>
+                            </button>
+                        </div>
+
+                        <!-- Mini-tiroir de négociation de prix -->
+                        <div id="offer-input-box" class="hidden p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 space-y-2.5">
+                            <label class="block text-xs font-bold">Proposer votre prix au vendeur (€) :</label>
+                            <div class="flex gap-2">
+                                <input type="number" id="offer-price-input" step="0.50" min="1" class="flex-1 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-bold outline-none focus:border-emerald-500">
+                                <button onclick="submitPriceOffer()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                                    Envoyer l'offre
+                                </button>
+                            </div>
+                            <p class="text-[11px] text-slate-500">Le vendeur vous répondra instantanément dans la messagerie !</p>
+                        </div>
+                    </div>
+
+                    <!-- Bandeau si déjà vendu ou propre annonce -->
+                    <div id="detail-status-banner" class="hidden p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-center text-sm font-bold">
+                        <!-- Injecté par JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODALE 2 : DÉPOSER UNE ANNONCE (+ VENDRE UN ARTICLE)      -->
+    <!-- ========================================================= -->
+    <div id="sell-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl animate-pop">
+            <div class="sticky top-0 z-10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h2 class="font-display font-extrabold text-xl">Vendre un article (0 € de frais)</h2>
+                <button onclick="closeSellModal()" aria-label="Fermer" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="sell-form" class="p-6 space-y-4">
+                <!-- Photo ou Illustration -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
+                    <div class="flex flex-col sm:flex-row items-center gap-4">
+                        <div id="sell-preview-box" class="w-24 h-24 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center text-3xl shrink-0 overflow-hidden shadow">
+                            <i id="sell-preview-icon" class="fa-solid fa-tag"></i>
+                            <img id="sell-preview-img" src="" alt="Aperçu" class="hidden w-full h-full object-cover">
+                        </div>
+                        <div class="flex-1 space-y-2 text-center sm:text-left">
+                            <span class="text-xs font-bold block">Photo de l'article (ou icône illustrée)</span>
+                            <div class="flex flex-wrap justify-center sm:justify-start gap-2">
+                                <label class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer transition inline-flex items-center gap-1.5">
+                                    <i class="fa-solid fa-upload"></i>
+                                    <span>Importer une photo</span>
+                                    <input type="file" id="sell-photo-input" accept="image/*" onchange="handleSellPhotoUpload(event)" class="hidden">
+                                </label>
+                                <button type="button" id="sell-clear-photo-btn" onclick="clearSellPhoto()" class="hidden px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-semibold">
+                                    Utiliser une icône
+                                </button>
+                            </div>
+                            <p class="text-[11px] text-slate-500">Format JPG, PNG ou WebP, ou choisissez une icône rapide ci-dessous.</p>
+                        </div>
+                    </div>
+
+                    <!-- Sélecteur d'icône & couleur si pas de photo -->
+                    <div id="sell-icon-picker" class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">Icône illustrative</label>
+                            <select id="sell-icon-select" onchange="updateSellPreview()" class="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                                <option value="fa-solid fa-mobile-screen-button">📱 Smartphone / Tech</option>
+                                <option value="fa-solid fa-laptop">💻 Ordinateur / Tablette</option>
+                                <option value="fa-solid fa-gamepad">🎮 Console / Jeu vidéo</option>
+                                <option value="fa-solid fa-shoe-prints">👟 Sneakers / Chaussures</option>
+                                <option value="fa-solid fa-shirt">👕 Vêtement / Mode</option>
+                                <option value="fa-solid fa-couch">🛋️ Meuble / Déco</option>
+                                <option value="fa-solid fa-bicycle">🚲 Vélo / Mobilité</option>
+                                <option value="fa-solid fa-dumbbell">🏋️ Sport / Loisirs</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">Couleur de fond</label>
+                            <select id="sell-color-select" onchange="updateSellPreview()" class="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                                <option value="from-emerald-500 to-teal-700">Émeraude</option>
+                                <option value="from-indigo-500 to-blue-700">Bleu Indigo</option>
+                                <option value="from-amber-500 to-orange-600">Ambre & Orange</option>
+                                <option value="from-rose-500 to-pink-700">Rose Corail</option>
+                                <option value="from-slate-700 to-slate-900">Ardoise Sombre</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Titre & Marque -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label for="sell-title" class="block text-xs font-bold mb-1">Titre de l'annonce *</label>
+                        <input type="text" id="sell-title" required placeholder="Ex: Nintendo Switch OLED + Mario Kart 8" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label for="sell-brand" class="block text-xs font-bold mb-1">Marque</label>
+                        <input type="text" id="sell-brand" placeholder="Ex: Nintendo, Nike..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <!-- Catégorie, État, Prix -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label for="sell-category" class="block text-xs font-bold mb-1">Catégorie *</label>
+                        <select id="sell-category" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:border-emerald-500">
+                            <option value="High-Tech">High-Tech</option>
+                            <option value="Mode & Sneakers">Mode & Sneakers</option>
+                            <option value="Gaming & Consoles">Gaming & Consoles</option>
+                            <option value="Maison & Déco">Maison & Déco</option>
+                            <option value="Auto & Mobilité">Auto & Mobilité</option>
+                            <option value="Sport & Loisirs">Sport & Loisirs</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="sell-condition" class="block text-xs font-bold mb-1">État *</label>
+                        <select id="sell-condition" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:border-emerald-500">
+                            <option value="Neuf avec étiquette">Neuf avec étiquette</option>
+                            <option value="Très bon état" selected>Très bon état</option>
+                            <option value="Bon état">Bon état</option>
+                            <option value="Satisfaisant">Satisfaisant</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="sell-price" class="block text-xs font-bold mb-1">Votre prix (€) *</label>
+                        <input type="number" id="sell-price" required min="1" step="0.50" placeholder="45.00" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <!-- Ville & Livraison -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="sell-city" class="block text-xs font-bold mb-1">Ville de remise *</label>
+                        <input type="text" id="sell-city" required value="Nogent-sur-Oise (60)" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label for="sell-delivery" class="block text-xs font-bold mb-1">Mode de livraison</label>
+                        <select id="sell-delivery" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:border-emerald-500">
+                            <option value="both">Main propre & Envoi Mondial Relay</option>
+                            <option value="hand">Remise en main propre uniquement</option>
+                            <option value="relay">Envoi Mondial Relay uniquement</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div>
+                    <label for="sell-description" class="block text-xs font-bold mb-1">Description détaillée *</label>
+                    <textarea id="sell-description" rows="3" required placeholder="Précisez l'état réel, les accessoires inclus, les dimensions..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:border-emerald-500"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeSellModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">
+                        Annuler
+                    </button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-display font-bold text-sm shadow-lg">
+                        Publier l'annonce
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODALE 3 : MESSAGERIE & NÉGOCIATIONS                      -->
+    <!-- ========================================================= -->
+    <div id="messages-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-4xl w-full h-[82vh] flex flex-col overflow-hidden shadow-2xl animate-pop">
+            <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-comments text-emerald-600"></i>
+                    <h2 class="font-display font-extrabold text-lg">Messagerie & Offres de prix</h2>
+                </div>
+                <button onclick="closeMessagesModal()" aria-label="Fermer" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 grid grid-cols-1 md:grid-cols-3 overflow-hidden">
+                <!-- Liste des conversations -->
+                <div id="conversations-list" class="border-r border-slate-200 dark:border-slate-800 overflow-y-auto p-3 space-y-2 bg-slate-50/50 dark:bg-slate-950/40">
+                    <!-- Injecté par JS -->
+                </div>
+
+                <!-- Fil de discussion actif -->
+                <div class="md:col-span-2 flex flex-col h-full overflow-hidden">
+                    <div id="active-chat-header" class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900">
+                        <span class="text-sm font-bold">Sélectionnez une discussion</span>
+                    </div>
+
+                    <div id="active-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-stone-50 dark:bg-slate-950/60">
+                        <!-- Messages injectés -->
+                    </div>
+
+                    <form id="chat-reply-form" class="p-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex gap-2">
+                        <input type="text" id="chat-reply-input" placeholder="Écrire un message au vendeur..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODALE 4 : MON ESPACE (PORTE-MONNAIE, VENTES, ACHATS)     -->
+    <!-- ========================================================= -->
+    <div id="account-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-pop">
+            <div class="sticky top-0 z-10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h2 class="font-display font-extrabold text-xl">Mon Espace ReVente Studio</h2>
+                <button onclick="closeAccountModal()" aria-label="Fermer" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Onglets Mon Espace -->
+            <div class="px-6 pt-4 flex gap-2 border-b border-slate-200 dark:border-slate-800">
+                <button id="tab-btn-wallet" onclick="switchAccountTab('wallet')" class="pb-3 px-3 text-xs sm:text-sm font-bold border-b-2 border-emerald-600 text-emerald-600">
+                    Porte-monnaie
+                </button>
+                <button id="tab-btn-listings" onclick="switchAccountTab('listings')" class="pb-3 px-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500">
+                    Mes annonces en ligne
+                </button>
+                <button id="tab-btn-orders" onclick="switchAccountTab('orders')" class="pb-3 px-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500">
+                    Mes achats & Historique
+                </button>
+            </div>
+
+            <div class="p-6">
+                <!-- ONGLET 1 : PORTE-MONNAIE -->
+                <div id="account-tab-wallet" class="space-y-5">
+                    <div class="p-6 rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-800 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg">
+                        <div>
+                            <span class="text-xs uppercase tracking-wider text-emerald-100 font-semibold">Solde disponible</span>
+                            <div id="modal-wallet-balance" class="font-display font-extrabold text-3xl sm:text-4xl mt-1">145,00 €</div>
+                            <p class="text-xs text-emerald-100/80 mt-1">Utilisable immédiatement ou transférable sans frais vers votre IBAN.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="addWalletFunds(50)" class="px-4 py-2.5 rounded-xl bg-white text-emerald-900 font-bold text-xs shadow hover:bg-emerald-50 transition">
+                                + Recharger 50 €
+                            </button>
+                            <button onclick="withdrawWalletFunds()" class="px-4 py-2.5 rounded-xl bg-emerald-950/50 hover:bg-emerald-950/80 border border-white/20 text-white font-bold text-xs transition">
+                                Virer vers ma banque
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="font-display font-bold text-sm mb-3">Derniers mouvements du porte-monnaie</h3>
+                        <div id="wallet-history-list" class="space-y-2">
+                            <!-- Historique injecté -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ONGLET 2 : MES ANNONCES -->
+                <div id="account-tab-listings" class="hidden space-y-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs text-slate-500">Gérez vos articles actuellement en vente</span>
+                        <button onclick="closeAccountModal(); openSellModal();" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">
+                            + Nouvelle annonce
+                        </button>
+                    </div>
+                    <div id="my-listings-container" class="space-y-2.5">
+                        <!-- Annonces de l'utilisateur -->
+                    </div>
+                </div>
+
+                <!-- ONGLET 3 : MES ACHATS -->
+                <div id="account-tab-orders" class="hidden space-y-3">
+                    <div id="my-orders-container" class="space-y-2.5">
+                        <!-- Commandes achetées -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODALE 5 : PUBLIER, EXPORTER & PARTAGER L'APPLICATION       -->
+    <!-- ========================================================= -->
+    <div id="publish-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-pop">
+            <div class="sticky top-0 z-10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-rocket text-indigo-600"></i>
+                    <h2 class="font-display font-extrabold text-xl">Publier & Exporter ReVente Studio</h2>
+                </div>
+                <button onclick="closePublishModal()" aria-label="Fermer" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <!-- Statut de publication -->
+                <div class="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <div>
+                            <span class="text-sm font-bold text-indigo-950 dark:text-indigo-100 block">Application prête à être mise en ligne</span>
+                            <span class="text-xs text-indigo-700 dark:text-indigo-300">100% autonome (1 seul fichier HTML + stockage local)</span>
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">0 € / mois</span>
+                </div>
+
+                <!-- Lien d'accès rapide -->
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">Adresse de l'application</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="publish-app-url" readonly class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono outline-none">
+                        <button onclick="copyPublishUrl()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shrink-0">
+                            Copier
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Télécharger le fichier HTML complet prêt à héberger -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h3 class="font-display font-bold text-sm">Télécharger l'application complète (.html)</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                Déposez ce fichier unique sur <strong>GitHub Pages</strong>, <strong>Netlify Drop</strong> ou <strong>Vercel</strong> pour obtenir une URL publique gratuite en 1 clic.
+                            </p>
+                        </div>
+                        <button onclick="downloadStandaloneApp()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow shrink-0 inline-flex items-center gap-1.5">
+                            <i class="fa-solid fa-download"></i>
+                            <span>Télécharger</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Guides rapides de mise en ligne gratuite -->
+                <div class="space-y-2 text-xs">
+                    <h4 class="font-bold uppercase tracking-wider text-slate-400">Mise en ligne gratuite en 60 secondes</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                            <span class="font-bold block text-slate-800 dark:text-slate-200">1. Netlify Drop</span>
+                            <span class="text-slate-500">Glissez-déposez le fichier <code>index.html</code> téléchargé pour obtenir un lien en ligne immédiat.</span>
+                        </div>
+                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                            <span class="font-bold block text-slate-800 dark:text-slate-200">2. GitHub Pages</span>
+                            <span class="text-slate-500">Ajoutez le fichier sur un dépôt public et activez Pages dans les paramètres.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+                        <div class="flex items-center gap-1 text-amber-500 font-bold shrink-0">
+                            <i class="fa-solid fa-star text-[10px]"></i>
+                            <span>${item.seller.rating.toFixed(1)}</span>
+                        </div>
+                    </div>
+
+                    <!-- Zone Image / Illustration -->
+                    <div class="relative aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-800">
+                        ${visualHtml}
+
+                        <!-- Bouton Favori Cœur -->
+                        <button onclick="event.stopPropagation(); toggleFavorite('${item.id}')" aria-label="Ajouter aux favoris" class="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm shadow flex items-center justify-center transition hover:scale-110">
+                            <i class="${isFav ? 'fa-solid fa-heart text-rose-500' : 'fa-regular fa-heart text-slate-600 dark:text-slate-300'}"></i>
+                        </button>
+
+                        <!-- Badge État -->
+                        <span class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-sm text-white text-[10px] font-semibold">
+                            ${escapeHTML(item.condition)}
+                        </span>
+
+                        <!-- Overlay Vendu -->
+                        ${item.sold ? `
+                        <div class="absolute inset-0 bg-slate-950/70 backdrop-blur-[2px] flex items-center justify-center">
+                            <span class="px-4 py-1.5 rounded-xl bg-rose-600 text-white font-display font-extrabold text-sm tracking-wider uppercase shadow-lg -rotate-6">
+                                Vendu
+                            </span>
+                        </div>` : ''}
+                    </div>
+
+                    <!-- Détails Prix & Titre -->
+                    <div class="p-3.5 flex-1 flex flex-col justify-between space-y-2.5">
+                        <div>
+                            <div class="flex items-baseline justify-between gap-2">
+                                <span class="font-display font-extrabold text-lg text-slate-900 dark:text-white">
+                                    ${formatEuro(effectivePrice)}
+                                </span>
+                                <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400" title="Prix incluant la protection acheteur">
+                                    ${formatEuro(totalWithProt)} <i class="fa-solid fa-shield-halved text-[10px]"></i>
+                                </span>
+                            </div>
+                            ${hasOffer ? '<span class="inline-block text-[10px] font-bold text-amber-600 dark:text-amber-400">Offre négociée acceptée</span>' : ''}
+                            <h3 class="font-semibold text-sm text-slate-800 dark:text-slate-100 line-clamp-1 mt-0.5 group-hover:text-emerald-600 transition-colors">
+                                ${escapeHTML(item.title)}
+                            </h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                                ${escapeHTML(item.brand || item.category)}
+                            </p>
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                            <span class="truncate max-w-[55%]">
+                                <i class="fa-solid fa-location-dot text-emerald-500 mr-1"></i>${escapeHTML(item.city)}
+                            </span>
+                            ${deliveryBadge}
+                        </div>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+        }
+
+        function escapeHTML(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function toggleFavorite(itemId) {
+            const idx = state.favorites.indexOf(itemId);
+            if (idx === -1) {
+                state.favorites.push(itemId);
+                showToast('Ajouté à vos favoris ❤️');
+            } else {
+                state.favorites.splice(idx, 1);
+                showToast('Retiré des favoris');
+            }
+            saveState();
+            updateHeaderCounters();
+            renderListings();
+            if (currentDetailItemId === itemId) {
+                updateDetailFavIcon(itemId);
+            }
+        }
+
+        // ---------------------------------------------------------
+        // 4. MODALE DÉTAIL D'ANNONCE, ACHAT & OFFRE DE PRIX
+        // ---------------------------------------------------------
+        function openDetailModal(itemId) {
+            const item = state.listings.find(i => i.id === itemId);
+            if (!item) return;
+            currentDetailItemId = itemId;
+
+            const effectivePrice = getEffectivePrice(item);
+            const protection = calcBuyerProtection(effectivePrice);
+
+            document.getElementById('detail-category-badge').textContent = item.category;
+            document.getElementById('detail-title').textContent = item.title;
+            document.getElementById('detail-price').textContent = formatEuro(effectivePrice);
+            document.getElementById('detail-protection-fee').textContent = formatEuro(protection);
+            document.getElementById('detail-condition').textContent = item.condition;
+            document.getElementById('detail-brand').textContent = item.brand || 'Non précisée';
+            document.getElementById('detail-description').textContent = item.description;
+            document.getElementById('detail-location').textContent = item.city;
+            document.getElementById('detail-hand-city').textContent = item.city;
+            document.getElementById('detail-seller-name').textContent = item.seller.name;
+            document.getElementById('detail-seller-avatar').textContent = item.seller.initials;
+            document.getElementById('detail-seller-rating').textContent = item.seller.rating.toFixed(1);
+            document.getElementById('detail-seller-reviews').textContent = `(${item.seller.reviews} avis)`;
+
+            document.getElementById('detail-accepted-offer-tag').classList.toggle('hidden', state.acceptedOffers[item.id] === undefined);
+
+            // Visuel
+            const visualBox = document.getElementById('detail-visual-box');
+            if (item.photo) {
+                visualBox.innerHTML = `<img src="${item.photo}" alt="${escapeHTML(item.title)}" class="w-full h-full object-cover">`;
+            } else {
+                visualBox.innerHTML = `<div class="w-full h-full bg-gradient-to-br ${item.gradient || 'from-emerald-500 to-teal-700'} flex items-center justify-center text-white text-6xl"><i class="${item.icon}"></i></div>`;
+            }
+
+            // Options de livraison disponibles
+            const handRadio = document.querySelector('input[name="delivery-choice"][value="hand"]');
+            const relayRadio = document.querySelector('input[name="delivery-choice"][value="relay"]');
+            const handLabel = document.getElementById('opt-hand-label');
+            const relayLabel = document.getElementById('opt-relay-label');
+
+            handLabel.classList.toggle('hidden', item.delivery === 'relay');
+            relayLabel.classList.toggle('hidden', item.delivery === 'hand');
+
+            if (item.delivery === 'relay') {
+                relayRadio.checked = true;
+            } else {
+                handRadio.checked = true;
+            }
+
+            // Gestion état vendu ou propre annonce
+            const actionsBox = document.getElementById('detail-actions-box');
+            const deliverySection = document.getElementById('detail-delivery-section');
+            const statusBanner = document.getElementById('detail-status-banner');
+            document.getElementById('offer-input-box').classList.add('hidden');
+
+            if (item.sold) {
+                actionsBox.classList.add('hidden');
+                deliverySection.classList.add('hidden');
+                statusBanner.classList.remove('hidden');
+                statusBanner.innerHTML = `<span class="text-rose-600"><i class="fa-solid fa-circle-check mr-1.5"></i>Cet article a déjà été vendu.</span>`;
+            } else if (item.seller.isMe) {
+                actionsBox.classList.add('hidden');
+                deliverySection.classList.add('hidden');
+                statusBanner.classList.remove('hidden');
+                statusBanner.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-emerald-600">C'est votre propre annonce en ligne</span>
+                        <button onclick="deleteMyListing('${item.id}'); closeDetailModal();" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">
+                            Supprimer l'annonce
+                        </button>
+                    </div>`;
+            } else {
+                actionsBox.classList.remove('hidden');
+                deliverySection.classList.remove('hidden');
+                statusBanner.classList.add('hidden');
+                // Pré-remplir une offre suggérée (-10%)
+                document.getElementById('offer-price-input').value = Math.max(1, Math.round(effectivePrice * 0.9));
+                updateDetailTotal();
+            }
+
+            updateDetailFavIcon(itemId);
+
+            const modal = document.getElementById('detail-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDetailModal() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            currentDetailItemId = null;
+        }
+
+        function updateDetailFavIcon(itemId) {
+            const isFav = state.favorites.includes(itemId);
+            const btn = document.getElementById('detail-fav-btn');
+            btn.innerHTML = isFav
+                ? '<i class="fa-solid fa-heart text-rose-500"></i>'
+                : '<i class="fa-regular fa-heart"></i>';
+        }
+
+        function toggleFavoriteFromDetail() {
+            if (currentDetailItemId) toggleFavorite(currentDetailItemId);
+        }
+
+        function updateDetailTotal() {
+            const item = state.listings.find(i => i.id === currentDetailItemId);
+            if (!item) return;
+            const effectivePrice = getEffectivePrice(item);
+            const protection = calcBuyerProtection(effectivePrice);
+            const selectedDeliv = document.querySelector('input[name="delivery-choice"]:checked')?.value || 'hand';
+            const shippingCost = selectedDeliv === 'relay' ? 3.90 : 0.00;
+            const grandTotal = effectivePrice + protection + shippingCost;
+            document.getElementById('detail-grand-total').textContent = formatEuro(grandTotal);
+        }
+
+        function buyCurrentItem() {
+            const item = state.listings.find(i => i.id === currentDetailItemId);
+            if (!item || item.sold) return;
+
+            const effectivePrice = getEffectivePrice(item);
+            const protection = calcBuyerProtection(effectivePrice);
+            const selectedDeliv = document.querySelector('input[name="delivery-choice"]:checked')?.value || 'hand';
+            const shippingCost = selectedDeliv === 'relay' ? 3.90 : 0.00;
+            const grandTotal = Math.round((effectivePrice + protection + shippingCost) * 100) / 100;
+
+            if (state.wallet < grandTotal) {
+                showToast(`Solde insuffisant (${formatEuro(state.wallet)}). Rechargez votre porte-monnaie !`);
+                closeDetailModal();
+                openAccountModal('wallet');
+                return;
+            }
+
+            // Débit et finalisation
+            state.wallet = Math.round((state.wallet - grandTotal) * 100) / 100;
+            item.sold = true;
+
+            state.orders.unshift({
+                id: 'ord-' + Date.now(),
+                itemId: item.id,
+                title: item.title,
+                sellerName: item.seller.name,
+                deliveryMode: selectedDeliv === 'relay' ? 'Mondial Relay (3,90 €)' : `Main propre (${item.city})`,
+                totalPaid: grandTotal,
+                date: new Date().toLocaleDateString('fr-FR')
+            });
+
+            state.walletHistory.unshift({
+                id: 'wh-' + Date.now(),
+                label: `Achat : ${item.title}`,
+                amount: -grandTotal,
+                date: "À l'instant"
+            });
+
+            saveState();
+            updateHeaderCounters();
+            renderListings();
+            closeDetailModal();
+            showToast(`Achat confirmé pour ${item.title} ! 🎉`);
+        }
+
+        // ---------------------------------------------------------
+        // 5. NÉGOCIATION DE PRIX & MESSAGERIE SIMULÉE
+        // ---------------------------------------------------------
+        function toggleOfferBox() {
+            const box = document.getElementById('offer-input-box');
+            box.classList.toggle('hidden');
+        }
+
+        function submitPriceOffer() {
+            const item = state.listings.find(i => i.id === currentDetailItemId);
+            if (!item) return;
+            const proposed = parseFloat(document.getElementById('offer-price-input').value);
+            if (isNaN(proposed) || proposed <= 0) {
+                showToast('Veuillez saisir un montant valide.');
+                return;
+            }
+
+            const currentPrice = getEffectivePrice(item);
+            let conv = state.conversations.find(c => c.itemId === item.id);
+            if (!conv) {
+                conv = {
+                    id: 'conv-' + Date.now(),
+                    itemId: item.id,
+                    itemTitle: item.title,
+                    partnerName: item.seller.name,
+                    unread: false,
+                    messages: []
+                };
+                state.conversations.unshift(conv);
+            }
+
+            const nowStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            conv.messages.push({
+                sender: 'me',
+                text: `Bonjour ! Je vous propose une offre à ${formatEuro(proposed)} pour "${item.title}".`,
+                time: nowStr
+            });
+
+            // Réponse intelligente simulée du vendeur (accepte si >= 75% du prix)
+            const ratio = proposed / currentPrice;
+            if (ratio >= 0.75) {
+                state.acceptedOffers[item.id] = proposed;
+                conv.messages.push({
+                    sender: 'partner',
+                    text: `Bonjour ! C'est d'accord pour ${formatEuro(proposed)}. J'ai mis à jour le tarif sur l'annonce, vous pouvez finaliser l'achat quand vous voulez !`,
+                    time: nowStr
+                });
+                showToast(`Offre à ${formatEuro(proposed)} acceptée par ${item.seller.name} !`);
+            } else {
+                const counterOffer = Math.round(currentPrice * 0.85 * 100) / 100;
+                state.acceptedOffers[item.id] = counterOffer;
+                conv.messages.push({
+                    sender: 'partner',
+                    text: `Merci pour votre proposition, mais ${formatEuro(proposed)} est un peu bas. Je peux descendre jusqu'à ${formatEuro(counterOffer)} maximum si vous êtes intéressé !`,
+                    time: nowStr
+                });
+                showToast(`Contre-offre reçue à ${formatEuro(counterOffer)} !`);
+            }
+
+            saveState();
+            renderListings();
+            closeDetailModal();
+            openMessagesModal(conv.id);
+        }
+
+        function openMessagesModal(convIdToSelect = null) {
+            const modal = document.getElementById('messages-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            if (convIdToSelect) {
+                activeChatId = convIdToSelect;
+            } else if (!activeChatId && state.conversations.length > 0) {
+                activeChatId = state.conversations[0].id;
+            }
+
+            renderConversations();
+        }
+
+        function closeMessagesModal() {
+            const modal = document.getElementById('messages-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderConversations() {
+            const listEl = document.getElementById('conversations-list');
+            const headerEl = document.getElementById('active-chat-header');
+            const msgsEl = document.getElementById('active-chat-messages');
+
+            listEl.innerHTML = '';
+
+            if (state.conversations.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-slate-500 p-3">Aucune conversation en cours.</p>';
+                msgsEl.innerHTML = '<p class="text-xs text-slate-400 text-center my-auto">Faites une offre sur une annonce pour démarrer une discussion.</p>';
+                return;
+            }
+
+            state.conversations.forEach(conv => {
+                const isSelected = conv.id === activeChatId;
+                if (isSelected && conv.unread) {
+                    conv.unread = false;
+                    saveState();
+                    updateHeaderCounters();
+                }
+
+                const lastMsg = conv.messages[conv.messages.length - 1];
+                const btn = document.createElement('button');
+                btn.onclick = () => {
+                    activeChatId = conv.id;
+                    renderConversations();
+                };
+                btn.className = `w-full text-left p-3 rounded-2xl transition border ${isSelected ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-400' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-emerald-300'}`;
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between text-xs font-bold">
+                        <span>${escapeHTML(conv.partnerName)}</span>
+                        <span class="text-[10px] text-slate-400">${lastMsg ? lastMsg.time : ''}</span>
+                    </div>
+                    <p class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate mt-0.5">${escapeHTML(conv.itemTitle)}</p>
+                    <p class="text-xs text-slate-500 truncate mt-1">${lastMsg ? escapeHTML(lastMsg.text) : ''}</p>
+                `;
+                listEl.appendChild(btn);
+            });
+
+            const activeConv = state.conversations.find(c => c.id === activeChatId);
+            if (!activeConv) return;
+
+            headerEl.innerHTML = `
+                <div>
+                    <span class="font-bold text-sm block">${escapeHTML(activeConv.partnerName)}</span>
+                    <span class="text-xs text-emerald-600 font-medium">${escapeHTML(activeConv.itemTitle)}</span>
+                </div>
+                <button onclick="closeMessagesModal(); openDetailModal('${activeConv.itemId}');" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">
+                    Voir l'annonce
+                </button>
+            `;
+
+            msgsEl.innerHTML = '';
+            activeConv.messages.forEach(m => {
+                const isMe = m.sender === 'me';
+                const bubble = document.createElement('div');
+                bubble.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
+                bubble.innerHTML = `
+                    <div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm ${isMe ? 'bg-emerald-600 text-white rounded-br-sm' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-bl-sm'}">
+                        ${escapeHTML(m.text)}
+                    </div>
+                    <span class="text-[10px] text-slate-400 mt-1 px-1">${m.time}</span>
+                `;
+                msgsEl.appendChild(bubble);
+            });
+            msgsEl.scrollTop = msgsEl.scrollHeight;
+        }
+
+        document.getElementById('chat-reply-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('chat-reply-input');
+            const text = input.value.trim();
+            if (!text || !activeChatId) return;
+
+            const conv = state.conversations.find(c => c.id === activeChatId);
+            if (!conv) return;
+
+            const nowStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            conv.messages.push({ sender: 'me', text, time: nowStr });
+            input.value = '';
+            saveState();
+            renderConversations();
+
+            // Réponse automatique courtoise après 600ms
+            setTimeout(() => {
+                conv.messages.push({
+                    sender: 'partner',
+                    text: 'Merci pour votre message ! L’article est bien disponible, n’hésitez pas si vous souhaitez qu’on se retrouve ou que je l’expédie.',
+                    time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+                });
+                saveState();
+                renderConversations();
+            }, 600);
+        });
+
+        // ---------------------------------------------------------
+        // 6. DÉPOSER UNE ANNONCE (+ VENDRE UN ARTICLE)
+        // ---------------------------------------------------------
+        function openSellModal() {
+            document.getElementById('sell-form').reset();
+            document.getElementById('sell-city').value = 'Nogent-sur-Oise (60)';
+            clearSellPhoto();
+            updateSellPreview();
+
+            const modal = document.getElementById('sell-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSellModal() {
+            const modal = document.getElementById('sell-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleSellPhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                uploadedSellPhotoBase64 = e.target.result;
+                const img = document.getElementById('sell-preview-img');
+                img.src = uploadedSellPhotoBase64;
+                img.classList.remove('hidden');
+                document.getElementById('sell-preview-icon').classList.add('hidden');
+                document.getElementById('sell-clear-photo-btn').classList.remove('hidden');
+                document.getElementById('sell-icon-picker').classList.add('opacity-40', 'pointer-events-none');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearSellPhoto() {
+            uploadedSellPhotoBase64 = '';
+            document.getElementById('sell-photo-input').value = '';
+            document.getElementById('sell-preview-img').classList.add('hidden');
+            document.getElementById('sell-preview-icon').classList.remove('hidden');
+            document.getElementById('sell-clear-photo-btn').classList.add('hidden');
+            document.getElementById('sell-icon-picker').classList.remove('opacity-40', 'pointer-events-none');
+        }
+
+        function updateSellPreview() {
+            const icon = document.getElementById('sell-icon-select').value;
+            const color = document.getElementById('sell-color-select').value;
+            const box = document.getElementById('sell-preview-box');
+            box.className = `w-24 h-24 rounded-2xl bg-gradient-to-br ${color} text-white flex items-center justify-center text-3xl shrink-0 overflow-hidden shadow`;
+            document.getElementById('sell-preview-icon').className = icon;
+        }
+
+        document.getElementById('sell-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newItem = {
+                id: 'item-' + Date.now(),
+                title: document.getElementById('sell-title').value.trim(),
+                brand: document.getElementById('sell-brand').value.trim(),
+                category: document.getElementById('sell-category').value,
+                condition: document.getElementById('sell-condition').value,
+                price: parseFloat(document.getElementById('sell-price').value),
+                city: document.getElementById('sell-city').value.trim(),
+                delivery: document.getElementById('sell-delivery').value,
+                description: document.getElementById('sell-description').value.trim(),
+                seller: { name: 'Vous (Mon Profil)', initials: 'MO', rating: 5.0, reviews: 12, isMe: true },
+                icon: document.getElementById('sell-icon-select').value,
+                gradient: document.getElementById('sell-color-select').value,
+                photo: uploadedSellPhotoBase64,
+                sold: false,
+                createdAt: Date.now()
+            };
+
+            state.listings.unshift(newItem);
+            saveState();
+            renderListings();
+            closeSellModal();
+            showToast('Votre annonce est en ligne ! 🚀');
+        });
+
+        function deleteMyListing(itemId) {
+            state.listings = state.listings.filter(i => i.id !== itemId);
+            saveState();
+            renderListings();
+            renderAccountData();
+            showToast('Annonce supprimée.');
+        }
+
+        // ---------------------------------------------------------
+        // 7. MON ESPACE (PORTE-MONNAIE, MES VENTES, MES ACHATS)
+        // ---------------------------------------------------------
+        function openAccountModal(tab = 'wallet') {
+            const modal = document.getElementById('account-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            switchAccountTab(tab);
+        }
+
+        function closeAccountModal() {
+            const modal = document.getElementById('account-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ---------------------------------------------------------
+        // 7B. MODALE PUBLIER & EXPORTER L'APPLICATION
+        // ---------------------------------------------------------
+        function openPublishModal() {
+            const urlInput = document.getElementById('publish-app-url');
+            urlInput.value = window.location.href && window.location.href.startsWith('http')
+                ? window.location.href
+                : 'https://revente-studio.local/app';
+            const modal = document.getElementById('publish-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePublishModal() {
+            const modal = document.getElementById('publish-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyPublishUrl() {
+            const input = document.getElementById('publish-app-url');
+            input.select();
+            document.execCommand('copy');
+            showToast('Adresse de l’application copiée !');
+        }
+
+        function downloadStandaloneApp() {
+            try {
+                // Exporte le document HTML complet afin qu'il soit prêt à être hébergé
+                const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'index.html';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                showToast('Application téléchargée (index.html) prête à publier ! 🚀');
+            } catch (err) {
+                showToast('Impossible de générer le fichier pour le moment.');
+            }
+        }
+
+        // ---------------------------------------------------------
+        // 8. TOAST NOTIFICATION
+        // ---------------------------------------------------------
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
